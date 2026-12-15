@@ -149,6 +149,34 @@ export function useScrollAnimations(deps: unknown[] = []) {
         ).filter((el) => (el as HTMLElement).dataset.galleryAnimated !== "true");
 
         if (galleryItems.length > 0) {
+          const revealGalleryBatch = (batch: Element[]) => {
+            batch.forEach((el, i) => {
+              const htmlEl = el as HTMLElement;
+              if (htmlEl.dataset.galleryAnimated === "true") return;
+              htmlEl.dataset.galleryAnimated = "true";
+
+              gsap.to(el, {
+                opacity: 1,
+                y: 0,
+                duration: 0.75,
+                delay: (i % 3) * 0.08,
+                ease: "power3.out",
+                clearProps: "transform",
+              });
+
+              const img = el.querySelector(".image-gallery_item");
+              if (img) {
+                gsap.to(img, {
+                  scale: 1,
+                  duration: 1.3,
+                  delay: (i % 3) * 0.08,
+                  ease: "power2.out",
+                  clearProps: "transform",
+                });
+              }
+            });
+          };
+
           gsap.set(galleryItems, { opacity: 0, y: 40 });
 
           galleryItems.forEach((item) => {
@@ -159,34 +187,18 @@ export function useScrollAnimations(deps: unknown[] = []) {
           });
 
           ScrollTrigger.batch(galleryItems, {
-            start: "top 90%",
+            start: "top 92%",
             once: true,
-            onEnter: (batch: Element[]) => {
-              batch.forEach((el, i) => {
-                (el as HTMLElement).dataset.galleryAnimated = "true";
-
-                gsap.to(el, {
-                  opacity: 1,
-                  y: 0,
-                  duration: 0.75,
-                  delay: (i % 3) * 0.08,
-                  ease: "power3.out",
-                  clearProps: "transform",
-                });
-
-                const img = el.querySelector(".image-gallery_item");
-                if (img) {
-                  gsap.to(img, {
-                    scale: 1,
-                    duration: 1.3,
-                    delay: (i % 3) * 0.08,
-                    ease: "power2.out",
-                    clearProps: "transform",
-                  });
-                }
-              });
-            },
+            onEnter: revealGalleryBatch,
           });
+
+          // Immediately reveal any gallery items already within or above the viewport
+          const inView = galleryItems.filter(
+            (el) => el.getBoundingClientRect().top < window.innerHeight * 0.96
+          );
+          if (inView.length > 0) {
+            revealGalleryBatch(inView);
+          }
         }
 
         ScrollTrigger.refresh();

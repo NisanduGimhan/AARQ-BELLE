@@ -5,8 +5,8 @@
 }
 .loader_content-wrapper {
     overflow: hidden;
-    height: 9rem;
-    width: 14rem;
+    height: 15rem;
+    width: 15rem;
     display: flex;
     justify-content: center;
     align-items: center;

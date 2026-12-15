@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/siteConfig";
@@ -16,6 +16,18 @@ interface StoryPageProps {
 
 export default function CoupleStoryPage({ params }: StoryPageProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [colCount, setColCount] = useState<number>(3);
+
+  useEffect(() => {
+    const updateCols = () => {
+      if (window.innerWidth <= 479) setColCount(1);
+      else if (window.innerWidth <= 991) setColCount(2);
+      else setColCount(3);
+    };
+    updateCols();
+    window.addEventListener("resize", updateCols);
+    return () => window.removeEventListener("resize", updateCols);
+  }, []);
 
   const decodedSlug = decodeURIComponent(params.slug || "").trim().toLowerCase();
   const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -100,13 +112,24 @@ export default function CoupleStoryPage({ params }: StoryPageProps) {
       return null;
     })();
 
-  useScrollAnimations([story?.slug]);
+  const galleryList = story?.galleryImages || [];
+  const galleryColumns = useMemo(() => {
+    const count = Math.min(colCount, Math.max(1, galleryList.length));
+    const cols: Array<Array<{ imgUrl: string; idx: number }>> = Array.from(
+      { length: count },
+      () => []
+    );
+    galleryList.forEach((imgUrl, idx) => {
+      cols[idx % count].push({ imgUrl, idx });
+    });
+    return cols;
+  }, [galleryList, colCount]);
+
+  useScrollAnimations([story?.slug, colCount]);
 
   if (!story) {
     notFound();
   }
-
-  const galleryList = story.galleryImages || [];
   const relatedList =
     story.related && story.related.length > 0
       ? story.related
@@ -128,26 +151,35 @@ export default function CoupleStoryPage({ params }: StoryPageProps) {
         dangerouslySetInnerHTML={{
           __html: `
             .image-gallery_list {
-              column-count: 3;
-              column-gap: 15px;
+              display: grid !important;
+              grid-template-columns: repeat(${Math.min(3, Math.max(1, galleryList.length))}, minmax(0, 1fr)) !important;
+              gap: 15px !important;
+              column-count: initial !important;
+              column-gap: normal !important;
+              width: 100% !important;
+              align-items: start !important;
             }
             @media (max-width: 991px) {
               .image-gallery_list {
-                column-count: 2;
+                grid-template-columns: repeat(${Math.min(2, Math.max(1, galleryList.length))}, minmax(0, 1fr)) !important;
               }
             }
             @media (max-width: 479px) {
               .image-gallery_list {
-                column-count: 1;
+                grid-template-columns: 1fr !important;
               }
             }
+            .image-gallery_column {
+              display: flex;
+              flex-direction: column;
+              gap: 15px;
+              min-width: 0;
+              width: 100%;
+            }
             .image-gallery_images {
-              break-inside: avoid !important;
-              page-break-inside: avoid !important;
-              -webkit-column-break-inside: avoid !important;
-              display: inline-block !important;
+              display: block !important;
               width: 100% !important;
-              margin-bottom: 15px !important;
+              margin-bottom: 0 !important;
             }
             .image-gallery_box,
             .image-gallery_box:focus,
@@ -166,6 +198,7 @@ export default function CoupleStoryPage({ params }: StoryPageProps) {
               border-radius: 0 !important;
               margin: 0 !important;
               display: block !important;
+              column-count: initial !important;
             }
             .image-gallery_item,
             .single-portfolio_cover-image,
@@ -212,56 +245,58 @@ export default function CoupleStoryPage({ params }: StoryPageProps) {
               </div>
             </div>
 
-            {/* Gallery Grid (CSS Masonry Layout) */}
+            {/* Gallery Grid (Balanced Masonry Layout) */}
             <div className="image-gallery_collection u-mt-large w-dyn-list">
               <div role="list" className="image-gallery_list w-dyn-items">
-                {galleryList.map((imgUrl, idx) => (
-                  <div
-                    key={idx}
-                    role="listitem"
-                    className="image-gallery_images w-dyn-item w-dyn-repeater-item"
-                    style={{
-                      breakInside: "avoid",
-                      pageBreakInside: "avoid",
-                      display: "inline-block",
-                      width: "100%",
-                      marginBottom: "15px",
-                    }}
-                  >
-                    <a
-                      href="#"
-                      className="image-gallery_box w-inline-block w-lightbox group relative w-full text-left overflow-hidden block focus:outline-none"
-                      style={{
-                        border: "none",
-                        outline: "none",
-                        boxShadow: "none",
-                        background: "transparent",
-                        padding: 0,
-                        margin: 0,
-                        cursor: "pointer",
-                        display: "block",
-                      }}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setLightboxIndex(idx);
-                      }}
-                      aria-label={`View photo ${idx + 1} of ${story.title}`}
-                    >
-                      <img
-                        loading="lazy"
-                        src={imgUrl}
-                        alt={`${story.title} - photo ${idx + 1}`}
-                        className="image-gallery_item transition-transform duration-500 group-hover:scale-105"
-                        style={{
-                          border: "none",
-                          outline: "none",
-                          boxShadow: "none",
-                          display: "block",
-                          width: "100%",
-                          height: "auto",
-                        }}
-                      />
-                    </a>
+                {galleryColumns.map((colItems, colIdx) => (
+                  <div key={colIdx} className="image-gallery_column">
+                    {colItems.map(({ imgUrl, idx }) => (
+                      <div
+                        key={idx}
+                        role="listitem"
+                        className="image-gallery_images w-dyn-item w-dyn-repeater-item"
+                      >
+                        <a
+                          href="#"
+                          className="image-gallery_box w-inline-block w-lightbox group relative w-full text-left overflow-hidden block focus:outline-none"
+                          style={{
+                            border: "none",
+                            outline: "none",
+                            boxShadow: "none",
+                            background: "transparent",
+                            padding: 0,
+                            margin: 0,
+                            cursor: "pointer",
+                            display: "block",
+                          }}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setLightboxIndex(idx);
+                          }}
+                          aria-label={`View photo ${idx + 1} of ${story.title}`}
+                        >
+                          <img
+                            loading="eager"
+                            src={imgUrl}
+                            alt={`${story.title} - photo ${idx + 1}`}
+                            onLoad={() => {
+                              if (typeof window !== "undefined" && (window as any).ScrollTrigger) {
+                                (window as any).ScrollTrigger.refresh();
+                              }
+                            }}
+                            className="image-gallery_item transition-transform duration-500 group-hover:scale-105"
+                            style={{
+                              border: "none",
+                              outline: "none",
+                              boxShadow: "none",
+                              display: "block",
+                              width: "100%",
+                              height: "auto",
+                            }}
+                          />
+                        </a>
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>

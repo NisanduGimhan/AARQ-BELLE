@@ -26,7 +26,7 @@ export function getRenderedPage(config: SiteConfig = siteConfig): string {
   if (config.hero?.image) {
     html = html.replace(/\/images\/carasol_image\.jpg/g, config.hero.image);
   }
-  const heroBrandTitle = config.brand?.name || "AARQ BELLE";
+  const heroBrandTitle = config.brand?.name || "Mártina 88";
   html = html.replace(
     /(<div class="header_background-image">[\s\S]*?<\/div>)(\s*<\/div>\s*<div class="header_ix-trigger")/,
     `$1
@@ -240,7 +240,7 @@ export function getRenderedPage(config: SiteConfig = siteConfig): string {
   }
   if (config.contact?.address) {
     html = html.replace(
-      /[A-Za-z0-9 &_-]+, Evergreen Park, Colombo 05\./g,
+      /[^<>\r\n]+, Evergreen Park, Colombo 05\./g,
       config.contact.address
     );
   }
@@ -260,7 +260,7 @@ export function getRenderedPage(config: SiteConfig = siteConfig): string {
   }
 
   // 14. WhatsApp link helper
-  const cleanNumber = (config.contact?.whatsappNumber || config.contact?.phone || "94783114414").replace(/\D/g, "");
+  const cleanNumber = (config.contact?.whatsappNumber || config.contact?.phone || "94706700088").replace(/\D/g, "");
   const defaultMessage = config.contact?.whatsappMessage || "Hello! I would like to inquire about wedding photography availability and packages.";
   const whatsappUrl = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(defaultMessage)}`;
 

@@ -155,38 +155,9 @@ body {
   transform-origin: left center;
 }
 
-/* Booking Slider Images: Show full composition without heavy zoom/crop */
-.home-booking_slider-comp {
-  max-height: none !important;
-}
-
-.home-booking_slide-wrapper {
-  height: clamp(24rem, 60vh, 40rem) !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  justify-content: center !important;
-  align-items: center !important;
-  background: transparent !important;
-}
-
-.home-booking_slider-image {
-  aspect-ratio: auto !important;
-  width: auto !important;
-  height: auto !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  object-fit: contain !important;
-  object-position: center center !important;
-  border-radius: var(--radius--small);
-}
-
 @media screen and (max-width: 767px) {
   .navbar_logo-link {
     width: 7.5rem;
     height: 3.75rem;
-  }
-
-  .home-booking_slide-wrapper {
-    height: 24rem !important;
   }
 }
